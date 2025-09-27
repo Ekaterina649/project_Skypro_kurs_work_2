@@ -1,10 +1,10 @@
 import logging
-from typing import Any, Dict, Optional, List
+from typing import Any, Dict, List, Optional
 
 from src.api import HHServiceApi
 from src.config import LOGS_DIR
 from src.vacancies import Vacancy
-from src.vacancy_storage import JSONVacancyStorage, AbstractVacancyStorage
+from src.vacancy_storage import AbstractVacancyStorage, JSONVacancyStorage
 
 logger = logging.getLogger("user_interface")
 logger.setLevel(logging.DEBUG)
@@ -15,9 +15,7 @@ logger.addHandler(file_handler)
 
 
 def fetch_and_save_vacancies(
-    api: Any,
-    storage: AbstractVacancyStorage,
-    last_query_holder: Dict[str, Optional[str]]
+    api: Any, storage: AbstractVacancyStorage, last_query_holder: Dict[str, Optional[str]]
 ) -> None:
     """Запрашивает вакансии у API и сохраняет в файл"""
     query = input("Введите поисковый запрос: ")

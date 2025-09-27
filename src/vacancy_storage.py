@@ -1,5 +1,6 @@
 import csv
 import json
+import logging
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -7,8 +8,6 @@ from typing import Any, Dict, List, Optional
 from src.config import DATA_DIR, LOGS_DIR
 from src.converters import dict_to_vacancy, vacancy_to_dict
 from src.vacancies import Vacancy
-
-import logging
 
 logger = logging.getLogger("vacancy_storage")
 logger.setLevel(logging.DEBUG)
@@ -19,49 +18,73 @@ logger.addHandler(file_handler)
 
 
 class AbstractVacancyStorage(ABC):
-    """Абстрактный класс для работы с файлами вакансий"""
+    """
+    Абстрактный базовый класс для реализации различных  вакансий.
+    """
 
     @property
     @abstractmethod
     def name_filename(self) -> Path:
-        """Путь к файлу хранения вакансий"""
+        """
+        Абстрактное свойство для получения пути к файлу хранилища.
+        """
         ...
 
     @abstractmethod
     def get_data_from_file(self, criteria: Optional[Dict[str, Any]] = None) -> List[Vacancy]:
-        """Получение вакансий из хранилища"""
-        ...
+        """
+        Абстрактный метод для получения вакансий из хранилища с возможностью фильтрации.
+        """
+        pass
 
     @abstractmethod
     def add_data_to_file(self, vacancies: List[Vacancy]) -> None:
-        """Добавление вакансий в хранилище"""
-        ...
+        """
+        Абстрактный метод для добавления вакансий
+        """
+        pass
 
     @abstractmethod
     def del_data_from_file(self, criteria: Dict[str, Any]) -> None:
-        """Удаление вакансий по критериям"""
-        ...
+        """
+        Абстрактный метод для удаления вакансий по критериям.
+        """
+        pass
 
 
 class JSONVacancyStorage(AbstractVacancyStorage):
-    """Класс для работы с JSON-файлами вакансий"""
+    """
+    Класс для работы с хранилищем вакансий в формате JSON.
+    """
 
     def __init__(self, filename: str = "vacancies.json") -> None:
+        """
+        Инициализация JSON хранилища вакансий.
+        """
         self._filename: Path = DATA_DIR / filename
         self._ensure_file_exists()
         logger.debug(f"Инициализирован JSONVacancyStorage с файлом {self._filename}")
 
     @property
     def name_filename(self) -> Path:
+        """
+        Получение пути к JSON-файлу
+        """
         return self._filename
 
     def _ensure_file_exists(self) -> None:
+        """
+        Метод для создания файла хранилища, если он не существует.
+        """
         if not self._filename.exists():
             with open(self._filename, "w", encoding="utf-8") as f:
                 json.dump([], f)
             logger.info(f"Создан новый JSON-файл: {self._filename}")
 
     def _read_vacancies(self) -> List[Dict[str, Any]]:
+        """
+        Метод для чтения вакансий из JSON-файла.
+        """
         try:
             with open(self._filename, "r", encoding="utf-8") as f:
                 data = json.load(f)
@@ -73,13 +96,24 @@ class JSONVacancyStorage(AbstractVacancyStorage):
             return []
 
     def _write_vacancies(self, vacancies: List[Dict[str, Any]]) -> None:
+        """
+        Метод для записи вакансий в JSON-файл.
+        """
         with open(self._filename, "w", encoding="utf-8") as f:
             json.dump(vacancies, f, indent=2, ensure_ascii=False)
 
     def _is_duplicate(self, existing: List[Dict[str, Any]], new: Dict[str, Any]) -> bool:
-        return any(vacancy.get("url") == new.get("url") and vacancy.get("title") == new.get("title") for vacancy in existing)
+        """
+        Метод для проверки дубликатов вакансий.
+        """
+        return any(
+            vacancy.get("url") == new.get("url") and vacancy.get("title") == new.get("title") for vacancy in existing
+        )
 
     def add_data_to_file(self, vacancies: List[Vacancy]) -> None:
+        """
+        Добавление вакансий в JSON-файл с проверкой на дубликаты.
+        """
         existing = self._read_vacancies()
         added_count = 0
         for v in vacancies:
@@ -92,6 +126,9 @@ class JSONVacancyStorage(AbstractVacancyStorage):
         logger.info(f"Добавлено {added_count} новых вакансий (всего: {len(existing)})")
 
     def get_data_from_file(self, criteria: Optional[Dict[str, Any]] = None) -> List[Vacancy]:
+        """
+        Получение вакансий из JSON-файла с фильтрацией по критериям.
+        """
         if criteria is None:
             criteria = {}
         all_vacancies = self._read_vacancies()
@@ -120,6 +157,9 @@ class JSONVacancyStorage(AbstractVacancyStorage):
         return filtered
 
     def del_data_from_file(self, criteria: Dict[str, Any]) -> None:
+        """
+        Удаление вакансий из JSON-файла по критериям.
+        """
         all_vacancies = self._read_vacancies()
         kept: List[Dict[str, Any]] = []
 
@@ -140,26 +180,39 @@ class JSONVacancyStorage(AbstractVacancyStorage):
 
 
 class CSVVacancyStorage(AbstractVacancyStorage):
-    """Класс для работы с CSV-файлами вакансий"""
+    """
+    Класс для работы с хранилищем вакансий в формате CSV.
+    """
 
     def __init__(self, filename: str = "vacancies.csv") -> None:
+        """
+        Инициализация CSV файла вакансий.
+        """
         self._filename: Path = DATA_DIR / filename
         self._ensure_file_exists()
 
     @property
     def name_filename(self) -> Path:
+        """
+        Получение пути к CSV-файлу
+        """
         return self._filename
 
     def _ensure_file_exists(self) -> None:
+        """
+        Метод для создания CSV-файла хранилища, если он не существует.
+        """
         if not self._filename.exists():
             with open(self._filename, "w", encoding="utf-8", newline="") as f:
                 writer = csv.DictWriter(
-                    f,
-                    fieldnames=["title", "salary", "url", "description", "employer_name", "area_name", "experience"]
+                    f, fieldnames=["title", "salary", "url", "description", "employer_name", "area_name", "experience"]
                 )
                 writer.writeheader()
 
     def _read_vacancies(self) -> List[Dict[str, Any]]:
+        """
+        Метод для чтения вакансий из CSV-файла.
+        """
         try:
             with open(self._filename, "r", encoding="utf-8", newline="") as f:
                 reader = csv.DictReader(f)
@@ -168,18 +221,26 @@ class CSVVacancyStorage(AbstractVacancyStorage):
             return []
 
     def _write_vacancies(self, vacancies: List[Dict[str, Any]]) -> None:
+        """
+        Метод для записи вакансий в CSV-файл.
+        """
         with open(self._filename, "w", encoding="utf-8", newline="") as f:
             writer = csv.DictWriter(
-                f,
-                fieldnames=["title", "salary", "url", "description", "employer_name", "area_name", "experience"]
+                f, fieldnames=["title", "salary", "url", "description", "employer_name", "area_name", "experience"]
             )
             writer.writeheader()
             writer.writerows(vacancies)
 
     def _is_duplicate(self, existing: List[Dict[str, Any]], new: Dict[str, Any]) -> bool:
+        """
+        Метод для проверки дубликатов вакансий в CSV.
+        """
         return any(v.get("url") == new.get("url") and v.get("title") == new.get("title") for v in existing)
 
     def add_data_to_file(self, vacancies: List[Vacancy]) -> None:
+        """
+        Добавление вакансий в CSV-файл с проверкой на дубликаты.
+        """
         existing = self._read_vacancies()
         added_count = 0
         for v in vacancies:
@@ -191,6 +252,9 @@ class CSVVacancyStorage(AbstractVacancyStorage):
         self._write_vacancies(existing)
 
     def get_data_from_file(self, criteria: Optional[Dict[str, Any]] = None) -> List[Vacancy]:
+        """
+        Получение вакансий из CSV-файла с фильтрацией по критериям.
+        """
         if criteria is None:
             criteria = {}
         all_vacancies = self._read_vacancies()
@@ -210,7 +274,10 @@ class CSVVacancyStorage(AbstractVacancyStorage):
                 elif key == "max_salary" and v.get("salary", 0) > value:
                     match = False
                     break
-                elif key == "keyword" and (value.lower() not in v.get("title", "").lower() and value.lower() not in v.get("description", "").lower()):
+                elif key == "keyword" and (
+                    value.lower() not in v.get("title", "").lower()
+                    and value.lower() not in v.get("description", "").lower()
+                ):
                     match = False
                     break
                 elif key not in {"min_salary", "max_salary", "keyword"} and v.get(key) != value:
@@ -221,6 +288,9 @@ class CSVVacancyStorage(AbstractVacancyStorage):
         return filtered
 
     def del_data_from_file(self, criteria: Dict[str, Any]) -> None:
+        """
+        Удаление вакансий из CSV-файла по критериям.
+        """
         all_vacancies = self._read_vacancies()
         kept: List[Dict[str, Any]] = []
 

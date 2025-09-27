@@ -138,6 +138,6 @@ class Vacancy:
     def __repr__(self) -> str:
         """Метод, представляющий строковое представление объекта в заданном формате"""
         return (
-            f"Вакансия (Название {self.title}, Заработная плата {self.salary}, "
-            f"Компания {self.employer_name}, Местонахождение {self.area_name})"
+            f"Вакансия - Название {self.title}, Заработная плата {self.salary}, "
+            f"Компания {self.employer_name}, Местонахождение {self.area_name}"
         )
