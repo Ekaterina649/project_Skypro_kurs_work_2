@@ -1,50 +1,54 @@
 import logging
+from typing import Any, Dict, Optional, List
 
 from src.api import HHServiceApi
 from src.config import LOGS_DIR
 from src.vacancies import Vacancy
-from src.vacancy_storage import JSONVacancyStorage
-
+from src.vacancy_storage import JSONVacancyStorage, AbstractVacancyStorage
 
 logger = logging.getLogger("user_interface")
 logger.setLevel(logging.DEBUG)
-file_handler = logging.FileHandler(LOGS_DIR /  "user_interface.log", encoding="utf-8", mode="w")
+file_handler = logging.FileHandler(LOGS_DIR / "user_interface.log", encoding="utf-8", mode="w")
 file_formatter = logging.Formatter("%(asctime)s - %(module)s - %(levelname)s - %(message)s")
 file_handler.setFormatter(file_formatter)
 logger.addHandler(file_handler)
 
-def fetch_and_save_vacancies(api, storage, last_query_holder):
+
+def fetch_and_save_vacancies(
+    api: Any,
+    storage: AbstractVacancyStorage,
+    last_query_holder: Dict[str, Optional[str]]
+) -> None:
     """Запрашивает вакансии у API и сохраняет в файл"""
     query = input("Введите поисковый запрос: ")
-    last_query_holder["last_query"] = query # Сохраняем последний запрос
+    last_query_holder["last_query"] = query  # сохраняем последний запрос
 
+    vacancies_data: List[Dict[str, Any]] = api.get_vacancies(query)
+    vacancies: List[Vacancy] = []
 
-    vacancies_data = api.get_vacancies(query)
-    logger.info(f"Запрос вакансий у к API hh.ru. query: {query}")
-    vacancies = []
     for v in vacancies_data:
         vacancy = Vacancy(
-            title=v.get("name"),
+            title=v.get("name", ""),
             salary=(v.get("salary") or {}).get("from") or 0,
-            url=v.get("alternate_url"),
+            url=v.get("alternate_url", ""),
             description=v.get("snippet", {}).get("responsibility", ""),
             employer_name=v.get("employer", {}).get("name", ""),
             area_name=v.get("area", {}).get("name", ""),
-            experience=v.get("experience", {}).get("name", "")
+            experience=v.get("experience", {}).get("name", ""),
         )
-        # Сохраняем query внутри вакансии
         vacancy._query = query
         vacancies.append(vacancy)
 
     storage.add_data_to_file(vacancies)
-    logger.debug(f"Сохранено {len(vacancies)} вакансий в файл {storage._filename}.")
-    print(f"Сохранено {len(vacancies)} вакансий в файл {storage._filename}.")
+    logger.info(f"Сохранено {len(vacancies)} вакансий в файл {storage.name_filename}.")
+    print(f"Сохранено {len(vacancies)} вакансий в файл {storage.name_filename}.")
 
 
-def main_menu():
+def main_menu() -> None:
+    """Главное меню программы"""
     api = HHServiceApi()
     storage = JSONVacancyStorage()
-    last_query_holder = {"last_query": None}
+    last_query_holder: Dict[str, Optional[str]] = {"last_query": None}
 
     print("Добро пожаловать! Сначала нужно найти вакансии по запросу.")
     fetch_and_save_vacancies(api, storage, last_query_holder)
@@ -60,20 +64,38 @@ def main_menu():
         choice = input("Введите цифру: ")
 
         if choice == "1":
-            n = int(input("Введите количество вакансий: "))
-            vacancies = storage.get_data_from_file({"query": last_query_holder["last_query"]})
+            n_str = input("Введите количество вакансий: ")
+            try:
+                n = int(n_str)
+            except ValueError:
+                print("Введите корректное число")
+                continue
+
+            last_query = last_query_holder.get("last_query")
+            if last_query is None:
+                print("Сначала выполните поиск вакансий.")
+                continue
+
+            vacancies = storage.get_data_from_file({"query": last_query})
             top_vacancies = sorted(vacancies, reverse=True)[:n]
             logger.info(f"Показаны топ-{n} вакансий по зарплате")
             for v in top_vacancies:
                 print(v)
 
         elif choice == "2":
-            keywords = input("Введите ключевые слова (через пробел): ").split()
-            criteria = {"query": last_query_holder["last_query"]}
+            keywords_input = input("Введите ключевые слова (через пробел): ")
+            keywords = keywords_input.split()
+            last_query = last_query_holder.get("last_query")
+            if last_query is None:
+                print("Сначала выполните поиск вакансий.")
+                continue
+
+            criteria: Dict[str, Any] = {"query": last_query}
             if len(keywords) == 1:
                 criteria["keyword"] = keywords[0]
-            else:
+            elif len(keywords) > 1:
                 criteria["keywords"] = keywords
+
             filtered = storage.get_data_from_file(criteria)
             logger.info(f"Поиск по ключевым словам: {keywords}, найдено {len(filtered)} вакансий")
             for v in filtered:
@@ -97,6 +119,3 @@ def main_menu():
         else:
             logger.warning(f"Неверный выбор пользователя: {choice}")
             print("Неверный выбор. Попробуйте еще раз")
-
-
-

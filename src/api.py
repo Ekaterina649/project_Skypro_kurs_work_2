@@ -12,7 +12,7 @@ load_dotenv()
 
 logger = logging.getLogger("api")
 logger.setLevel(logging.DEBUG)
-file_handler = logging.FileHandler(LOGS_DIR /  "api.log", encoding="utf-8", mode="w")
+file_handler = logging.FileHandler(LOGS_DIR / "api.log", encoding="utf-8", mode="w")
 file_formatter = logging.Formatter("%(asctime)s - %(module)s - %(levelname)s - %(message)s")
 file_handler.setFormatter(file_formatter)
 logger.addHandler(file_handler)
@@ -69,4 +69,3 @@ class HHServiceApi(BaseApi):
 
         logger.info(f"Всего получено {len(vacancies)} вакансий")
         return vacancies
-

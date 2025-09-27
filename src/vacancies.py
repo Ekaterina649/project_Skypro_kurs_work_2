@@ -4,8 +4,15 @@ class Vacancy:
     __slots__ = ("_title", "_url", "_salary", "_description", "_employer_name", "_area_name", "_experience", "_query")
 
     def __init__(
-            self, title: str, salary: int, url: str, description: str, employer_name: str, area_name: str,
-            experience: str, query: str = ""
+        self,
+        title: str,
+        salary: int,
+        url: str,
+        description: str,
+        employer_name: str,
+        area_name: str,
+        experience: str,
+        query: str = "",
     ) -> None:
         self._title = self._validate_title(title)
         self._url = self._validate_url(url)
