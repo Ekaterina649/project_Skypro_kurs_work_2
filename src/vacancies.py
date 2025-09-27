@@ -1,10 +1,11 @@
 class Vacancy:
     """Класс для создания вакансии"""
 
-    __slots__ = ("_title", "_url", "_salary", "_description", "_employer_name", "_area_name", "_experience")
+    __slots__ = ("_title", "_url", "_salary", "_description", "_employer_name", "_area_name", "_experience", "_query")
 
     def __init__(
-        self, title: str, salary: int, url: str, description: str, employer_name: str, area_name: str, experience: str
+            self, title: str, salary: int, url: str, description: str, employer_name: str, area_name: str,
+            experience: str, query: str = ""
     ) -> None:
         self._title = self._validate_title(title)
         self._url = self._validate_url(url)
@@ -13,6 +14,12 @@ class Vacancy:
         self._employer_name = self._validate_employer_name(employer_name)
         self._area_name = self._validate_area_name(area_name)
         self._experience = self._validate_experience(experience)
+        self._query = query.strip()
+
+    @property
+    def query(self) -> str:
+        """Возвращает поисковый запрос, по которому найдена вакансия"""
+        return self._query
 
     @property
     def title(self) -> str:
@@ -124,6 +131,6 @@ class Vacancy:
     def __repr__(self) -> str:
         """Метод, представляющий строковое представление объекта в заданном формате"""
         return (
-            f"Вакансия (title={self.title}, Заработная плата {self.salary}, "
+            f"Вакансия (Название {self.title}, Заработная плата {self.salary}, "
             f"Компания {self.employer_name}, Местонахождение {self.area_name})"
         )
