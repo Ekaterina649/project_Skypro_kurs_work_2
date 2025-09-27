@@ -21,7 +21,7 @@
 
 Склонируйте репозиторий:
 
-```git clone git@github.com:YOUR_USERNAME/JobFinder.git"```
+```git clone git@github.com:Ekaterina649/project_Skypro_kurs_work_2.git"```
 
 
 ## Настройка и запуск
